@@ -43,9 +43,28 @@ type Budget struct {
 // DefaultCompactAt is used when Budget.CompactAt is zero.
 const DefaultCompactAt = 0.8
 
+// SessionContext identifies the application and the signed-in person (D19).
+// Privacy rule: UserName is included in the compiled system prompt only when LocalModel is true.
+// Permissions are never sent to any model.
+type SessionContext struct {
+	AppName    string
+	UserName   string
+	LocalModel bool
+}
+
+// ScreenContext describes the currently open screen and its module help (D19).
+type ScreenContext struct {
+	ID     string
+	Module string
+	Label  string
+	Help   string
+}
+
 // Input is the state the compiler reads.
 type Input struct {
 	Identity  Identity
+	Session   SessionContext
+	Screen    ScreenContext
 	Summaries []Summary
 	Turns     []Turn
 	Tools     []llm.ToolDef

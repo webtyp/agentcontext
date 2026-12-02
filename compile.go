@@ -12,7 +12,7 @@ func Compile(in Input, b Budget, c llm.TokenCounter) (llm.Request, error) {
 		return llm.Request{}, err
 	}
 
-	system := renderIdentity(in.Identity)
+	system := renderSystem(in)
 
 	sortedSummaries := sortSummaries(in.Summaries)
 	sortedTurns := sortTurns(in.Turns)
@@ -59,7 +59,7 @@ func Compact(in Input, b Budget, c llm.TokenCounter) []Turn {
 	}
 
 	sortedTurns := sortTurns(in.Turns)
-	system := renderIdentity(in.Identity)
+	system := renderSystem(in)
 
 	limit := compactAt(b) * float64(b.ContextTokens-b.OutputTokens)
 	if float64(used(in, system, c)) <= limit {
@@ -106,6 +106,30 @@ func SummaryRequest(turns []Turn, b Budget) llm.Request {
 		},
 		MaxOutputTokens: b.OutputTokens,
 	}
+}
+
+func renderSystem(in Input) string {
+	system := renderIdentity(in.Identity)
+	if in.Session.AppName != "" {
+		system += fmt.Sprintf("App: %s\n", in.Session.AppName)
+	}
+	if in.Session.LocalModel && in.Session.UserName != "" {
+		system += fmt.Sprintf("User: %s\n", in.Session.UserName)
+	}
+	if in.Screen.Label != "" || in.Screen.Module != "" {
+		switch {
+		case in.Screen.Label != "" && in.Screen.Module != "":
+			system += fmt.Sprintf("Screen: %s (%s)\n", in.Screen.Label, in.Screen.Module)
+		case in.Screen.Label != "":
+			system += fmt.Sprintf("Screen: %s\n", in.Screen.Label)
+		default:
+			system += fmt.Sprintf("Screen: %s\n", in.Screen.Module)
+		}
+	}
+	if in.Screen.Help != "" {
+		system += fmt.Sprintf("Screen help: %s\n", in.Screen.Help)
+	}
+	return system
 }
 
 func renderIdentity(id Identity) string {
